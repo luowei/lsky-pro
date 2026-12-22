@@ -7,35 +7,39 @@
     "require": {
         "php": "^8.0",
         "alibabacloud/green": "^1.8",
+        "bacon/bacon-qr-code": "^2.0.8",
         "doctrine/dbal": "^3.3",
         "erusev/parsedown": "^1.7",
         "fruitcake/laravel-cors": "^2.0.5",
-        "guzzlehttp/guzzle": "^7.2",
+        "guzzlehttp/guzzle": "^7.19.1",
         "intervention/image": "^2.7",
         "intervention/imagecache": "^2.5",
         "laravel/breeze": "^1.8",
         "laravel/framework": "^9.0",
-        "laravel/octane": "^1.2",
         "laravel/sanctum": "^2.14",
         "laravel/tinker": "^2.7",
+        "league/commonmark": "^2.11.1",
         "league/flysystem-aws-s3-v3": "^3.0",
         "league/flysystem-ftp": "^3.0",
         "league/flysystem-sftp-v3": "^3.0",
         "league/flysystem-webdav": "^3.0",
+        "mtdowling/jmespath.php": "^2.11.0",
         "overtrue/flysystem-cos": "^5.0",
         "overtrue/flysystem-qiniu": "^3.0",
+        "phpseclib/phpseclib": "^3.0.60",
+        "pragmarx/google2fa": "^9.1",
         "tencentcloud/ims": "^3.0",
         "wispx/flysystem-upyun": "^1.0",
         "zing/flysystem-oss": "^2.1"
     },
     "require-dev": {
+        "barryvdh/laravel-debugbar": "^3.6",
         "fakerphp/faker": "^1.9.1",
         "laravel/sail": "^1.0.1",
         "mockery/mockery": "^1.4.4",
         "nunomaduro/collision": "^6.1",
-        "phpunit/phpunit": "^9.5.10",
-        "spatie/laravel-ignition": "^1.0",
-        "barryvdh/laravel-debugbar": "^3.6"
+        "phpunit/phpunit": "^9.6.33",
+        "spatie/laravel-ignition": "^1.0"
     },
     "autoload": {
         "psr-4": {
@@ -72,7 +76,10 @@
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.0.30"
+        }
     },
     "minimum-stability": "dev",
     "prefer-stable": true
