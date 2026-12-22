@@ -6,6 +6,7 @@ use App\Enums\UserConfigKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UserSettingRequest;
 use App\Models\User;
+use App\Services\TwoFactorAuthentication;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,9 +26,19 @@ class UserController extends Controller
         return view('user.dashboard', compact('strategies', 'configs', 'user'));
     }
 
-    public function settings(): View
+    public function settings(TwoFactorAuthentication $twoFactor): View
     {
-        return view('user.settings');
+        /** @var User $user */
+        $user = Auth::user();
+        $twoFactorSecret = null;
+        $twoFactorQrSvg = null;
+
+        if ($user->hasPendingTwoFactorAuthentication()) {
+            $twoFactorSecret = $user->two_factor_secret;
+            $twoFactorQrSvg = $twoFactor->qrCodeSvg($twoFactor->otpAuthUrl($user, $twoFactorSecret));
+        }
+
+        return view('user.settings', compact('twoFactorSecret', 'twoFactorQrSvg'));
     }
 
     public function update(UserSettingRequest $request): Response

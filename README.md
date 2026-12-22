@@ -61,6 +61,9 @@
 - Web API Token 管理：
   - Asset Router `/ar/api` 与 Lsky legacy `/api` 页面共用 Token 管理组件。
   - 新创建的 Sanctum Token 额外保存加密明文，支持 Web 端脱敏展示、复制和显隐切换；旧 Token 不可回显，需要重新生成。
+- 两步验证（TOTP）：
+  - 用户可在设置页自愿启用 TOTP；密钥与恢复码加密存储，恢复码仅展示一次且使用后立即失效。
+  - 启用后，Web 登录和 `POST /api/v1/tokens` 均要求提供 TOTP 或一次性恢复码；已签发的 Sanctum Token 不受影响，继续兼容 Asset Router、PicGo 和 CLI 调用。
 - 资源链接复制：
   - Asset Router 图片页支持复制 URL、HTML、BBCode、Markdown、Markdown with link。
 - Provider 导入：

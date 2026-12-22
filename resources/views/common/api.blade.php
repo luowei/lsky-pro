@@ -153,6 +153,16 @@
                             <td class="px-3 py-2 whitespace-nowrap">String</td>
                             <td class="px-3 py-2 whitespace-nowrap">密码</td>
                         </tr>
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap">totp_code</td>
+                            <td class="px-3 py-2 whitespace-nowrap">String</td>
+                            <td class="px-3 py-2 whitespace-nowrap">启用两步验证后必填（或 recovery_code），六位 TOTP 验证码</td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-2 whitespace-nowrap">recovery_code</td>
+                            <td class="px-3 py-2 whitespace-nowrap">String</td>
+                            <td class="px-3 py-2 whitespace-nowrap">启用两步验证后必填（或 totp_code），一次性恢复码</td>
+                        </tr>
                         </tbody>
                     </table>
                 </div>

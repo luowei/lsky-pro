@@ -3,7 +3,7 @@
 <x-app-layout>
     <div class="my-6 md:my-9">
         <p class="mb-3 font-semibold text-lg text-gray-700">基础设置</p>
-        <form action="{{ route('settings.update') }}" method="POST">
+        <form id="settings-form" action="{{ route('settings.update') }}" method="POST">
             @csrf
             <div class="overflow-hidden sm:rounded-md shadow-custom">
                 <div class="px-3 py-4 bg-white sm:p-6">
@@ -85,9 +85,95 @@
         </form>
     </div>
 
+    @if (session('status'))
+        <x-auth-session-status class="mb-4" :status="session('status')" />
+    @endif
+
+    @if ($errors->any())
+        <x-auth-validation-errors class="mb-4" :errors="$errors" />
+    @endif
+
+    @if (is_array(session('two_factor_recovery_codes')))
+        <div class="my-6 rounded-md border border-yellow-300 bg-yellow-50 p-4">
+            <p class="font-semibold text-yellow-800">请立即保存以下恢复码</p>
+            <p class="mt-1 text-sm text-yellow-700">每条恢复码只能使用一次，页面刷新后将不再显示。</p>
+            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                @foreach (session('two_factor_recovery_codes') as $recoveryCode)
+                    <code class="rounded bg-white px-3 py-2 text-sm text-gray-800">{{ $recoveryCode }}</code>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
+    <div class="my-6 md:my-9">
+        <p class="mb-3 font-semibold text-lg text-gray-700">两步验证</p>
+        <div class="overflow-hidden sm:rounded-md shadow-custom">
+            <div class="px-3 py-4 bg-white sm:p-6">
+                @if (Auth::user()->hasTwoFactorEnabled())
+                    <p class="text-sm text-gray-600">两步验证已启用。登录以及通过 API 创建新 Token 时，都需要提供验证码或恢复码；已签发的 Token 不受影响。</p>
+
+                    <div class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+                        <form action="{{ route('settings.two-factor.recovery-codes') }}" method="POST" class="rounded-md border border-gray-200 p-4">
+                            @csrf
+                            <p class="font-medium text-gray-800">重新生成恢复码</p>
+                            <p class="mt-1 text-sm text-gray-500">生成后旧恢复码立即失效。</p>
+                            <label class="mt-3 block text-sm font-medium text-gray-700" for="recovery_password">当前密码</label>
+                            <x-input id="recovery_password" type="password" name="password" autocomplete="current-password" required />
+                            <label class="mt-3 block text-sm font-medium text-gray-700" for="recovery_code">验证码或恢复码</label>
+                            <x-input id="recovery_code" type="text" name="code" autocomplete="one-time-code" required />
+                            <div class="mt-4"><x-button>重新生成</x-button></div>
+                        </form>
+
+                        <form action="{{ route('settings.two-factor.disable') }}" method="POST" class="rounded-md border border-gray-200 p-4" onsubmit="return confirm('确认关闭两步验证？');">
+                            @csrf
+                            @method('DELETE')
+                            <p class="font-medium text-gray-800">关闭两步验证</p>
+                            <p class="mt-1 text-sm text-gray-500">关闭后恢复为仅密码验证。</p>
+                            <label class="mt-3 block text-sm font-medium text-gray-700" for="disable_password">当前密码</label>
+                            <x-input id="disable_password" type="password" name="password" autocomplete="current-password" required />
+                            <label class="mt-3 block text-sm font-medium text-gray-700" for="disable_code">验证码或恢复码</label>
+                            <x-input id="disable_code" type="text" name="code" autocomplete="one-time-code" required />
+                            <div class="mt-4"><x-button>关闭两步验证</x-button></div>
+                        </form>
+                    </div>
+                @elseif (Auth::user()->hasPendingTwoFactorAuthentication())
+                    <p class="font-medium text-gray-800">扫码或手动输入密钥</p>
+                    <p class="mt-1 text-sm text-gray-500">使用 Google Authenticator、1Password、Bitwarden 等验证器应用扫描二维码。</p>
+                    <div class="mt-4 flex flex-col gap-5 md:flex-row md:items-start">
+                        <div class="inline-block rounded border border-gray-200 bg-white p-2">
+                            {!! $twoFactorQrSvg !!}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-medium text-gray-700">手动输入密钥</p>
+                            <code class="mt-2 block break-all rounded bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ $twoFactorSecret }}</code>
+                            <form action="{{ route('settings.two-factor.confirm') }}" method="POST" class="mt-4">
+                                @csrf
+                                <label class="block text-sm font-medium text-gray-700" for="confirm_code">六位验证码</label>
+                                <x-input id="confirm_code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus />
+                                <div class="mt-4 flex items-center gap-3">
+                                    <x-button>确认启用</x-button>
+                                </div>
+                            </form>
+                            <form action="{{ route('settings.two-factor.cancel') }}" method="POST" class="mt-3">
+                                @csrf
+                                <button type="submit" class="text-sm text-gray-500 underline hover:text-gray-700">取消配置</button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <p class="text-sm text-gray-600">两步验证默认关闭。启用后，登录与创建新 API Token 时需要额外提供验证器验证码。</p>
+                    <form action="{{ route('settings.two-factor.enable') }}" method="POST" class="mt-4">
+                        @csrf
+                        <x-button>启用两步验证</x-button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    </div>
+
     @push('scripts')
         <script>
-            $('form').submit(function (e) {
+            $('#settings-form').submit(function (e) {
                 e.preventDefault();
                 axios.put(this.action, $(this).serialize()).then(response => {
                     toastr[response.data.status ? 'success' : 'warning'](response.data.message);

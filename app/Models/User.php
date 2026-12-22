@@ -34,6 +34,10 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon $email_verified_at
  * @property Carbon $updated_at
  * @property Carbon $created_at
+ * @property string|null $two_factor_secret
+ * @property array|null $two_factor_recovery_codes
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property int|null $two_factor_last_used_timestep
  * @property-read string $avatar
  * @property-read Group $group
  * @property-read \Illuminate\Database\Eloquent\Collection $albums
@@ -71,6 +75,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'configs',
         'group_id',
         'is_adminer',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'two_factor_confirmed_at',
+        'two_factor_last_used_timestep',
     ];
 
     /**
@@ -88,6 +96,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'is_adminer' => 'bool',
         'configs' => 'collection',
         'email_verified_at' => 'datetime',
+        'two_factor_secret' => 'encrypted',
+        'two_factor_recovery_codes' => 'encrypted:array',
+        'two_factor_confirmed_at' => 'datetime',
+        'two_factor_last_used_timestep' => 'integer',
     ];
 
     protected $appends = ['avatar'];
@@ -126,5 +138,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function images(): HasMany
     {
         return $this->hasMany(Image::class, 'user_id', 'id');
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return ! empty($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
+    }
+
+    public function hasPendingTwoFactorAuthentication(): bool
+    {
+        return ! empty($this->two_factor_secret) && $this->two_factor_confirmed_at === null;
     }
 }

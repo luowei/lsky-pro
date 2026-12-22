@@ -20,6 +20,7 @@ use App\Http\Controllers\User\UserController;
 use App\Http\Controllers\User\ImageController;
 use App\Http\Controllers\User\AlbumController;
 use App\Http\Controllers\User\ApiTokenController;
+use App\Http\Controllers\User\TwoFactorController;
 use App\Http\Controllers\Common\GalleryController;
 use App\Http\Controllers\Common\ApiController;
 
@@ -45,6 +46,15 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('', [UserController::class, 'settings'])->name('settings');
         Route::put('', [UserController::class, 'update'])->name('settings.update');
         Route::put('set-strategy', [UserController::class, 'setStrategy'])->name('settings.strategy.set');
+        Route::post('two-factor', [TwoFactorController::class, 'enable'])->name('settings.two-factor.enable');
+        Route::post('two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('settings.two-factor.confirm');
+        Route::post('two-factor/cancel', [TwoFactorController::class, 'cancel'])->name('settings.two-factor.cancel');
+        Route::post('two-factor/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])
+            ->middleware('throttle:5,1')
+            ->name('settings.two-factor.recovery-codes');
+        Route::delete('two-factor', [TwoFactorController::class, 'disable'])
+            ->middleware('throttle:5,1')
+            ->name('settings.two-factor.disable');
     });
 
     Route::group([

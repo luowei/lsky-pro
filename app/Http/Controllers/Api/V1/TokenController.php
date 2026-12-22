@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\TwoFactorAuthentication;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -12,12 +13,15 @@ use Illuminate\Validation\ValidationException;
 
 class TokenController extends Controller
 {
-    public function store(Request $request): Response
+    public function store(Request $request, TwoFactorAuthentication $twoFactor): Response
     {
         try {
             $request->validate([
                 'email' => 'required|email',
                 'password' => 'required',
+                'totp_code' => 'nullable|string|max:32',
+                'two_factor_code' => 'nullable|string|max:32',
+                'recovery_code' => 'nullable|string|max:64',
             ]);
         } catch (ValidationException $e) {
             return $this->fail($e->validator->errors()->first());
@@ -28,6 +32,14 @@ class TokenController extends Controller
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
             return $this->fail('The email address or password is incorrect.');
+        }
+
+        if ($user->hasTwoFactorEnabled()) {
+            $totpCode = $request->input('totp_code', $request->input('two_factor_code'));
+
+            if (! $twoFactor->verify($user, $totpCode, $request->input('recovery_code'))) {
+                return $this->fail('A valid two-factor authentication code or recovery code is required.');
+            }
         }
 
         $token = $user->createToken($user->email)->plainTextToken;

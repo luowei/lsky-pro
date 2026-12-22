@@ -28,7 +28,19 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request)
     {
-        $request->authenticate();
+        $user = $request->authenticate();
+
+        if ($user->hasTwoFactorEnabled()) {
+            $request->session()->put([
+                'two_factor.login_id' => $user->getKey(),
+                'two_factor.remember' => $request->boolean('remember'),
+                'two_factor.expires_at' => now()->addMinutes(10)->getTimestamp(),
+            ]);
+
+            return redirect()->route('two-factor.login');
+        }
+
+        Auth::login($user, $request->boolean('remember'));
 
         $request->session()->regenerate();
 
