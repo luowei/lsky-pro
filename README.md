@@ -30,7 +30,7 @@
 ![](https://assets.markdev.work/m/i/2026/06/01/c6c8ba9ced0cad8f73d80da621015be7d0179672937a7473f04e3483e9582291.png)
 ![](https://assets.markdev.work/m/i/2026/06/01/8c98b87d37b40442254b44eeeebcc8b4aef8cbe0d1b733bf5780a9603eedcab6.png)
 
-### 🧩 本仓库自定义功能与修改说明（Fork）
+### 🧩 本仓库扩展：Asset Router Control Plane
 
 本仓库 fork 自 [lsky-org/lsky-pro](https://github.com/lsky-org/lsky-pro)，在保留 Lsky Pro 原有图床能力的基础上，增加了一套 **Asset Router sidecar 控制面**、Web Token 管理、PicGo/CLI 接入以及面向容器化和 GitHub Actions 的构建部署改进。本节集中说明本 fork 相对上游的自定义功能与维护约定，方便后续维护者快速了解差异。
 
