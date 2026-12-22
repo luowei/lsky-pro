@@ -13,7 +13,6 @@
 
 use App\Http\Middleware\CheckIsEnableApi;
 use App\Http\Middleware\CheckIsEnableGallery;
-use App\Http\Middleware\CheckIsEnableGuestUpload;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\CheckIsInstalled;
 use App\Http\Controllers\Controller;
@@ -32,10 +31,9 @@ use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\ImageController as AdminImageController;
 use App\Http\Controllers\Admin\AssetRouterController as AdminAssetRouterController;
 
-Route::get('/', fn () => view('welcome'))
+Route::get('/', fn () => redirect()->route('asset-router.upload'))
     ->name('/')
-    ->middleware(CheckIsInstalled::class)
-    ->middleware(CheckIsEnableGuestUpload::class);
+    ->middleware(CheckIsInstalled::class);
 
 Route::any('install', [Controller::class, 'install'])->name('install');
 Route::post('upload', [Controller::class, 'upload']);
