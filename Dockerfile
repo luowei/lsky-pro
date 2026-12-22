@@ -17,7 +17,15 @@ RUN composer install --no-scripts --no-interaction --prefer-dist --optimize-auto
 
 FROM php:8.0-apache
 
-RUN apt-get update \
+RUN for file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do \
+        [ -f "$file" ] || continue; \
+        sed -ri \
+            -e 's#https?://(deb|security)\.debian\.org/debian-security#http://archive.debian.org/debian-security#g' \
+            -e 's#https?://deb\.debian\.org/debian#http://archive.debian.org/debian#g' \
+            -e '/bullseye-updates/d' \
+            "$file"; \
+    done \
+    && apt-get -o Acquire::Check-Valid-Until=false update \
     && apt-get install -y --no-install-recommends \
         git \
         unzip \
