@@ -15,9 +15,13 @@
                         <i class="fas fa-cloud-upload-alt text-6xl text-gray-400"></i>
                         <div>
                             <p class="text-base text-gray-700">拖拽文件到这里，或点击选择文件</p>
-                            <p class="text-sm text-gray-500">支持多文件队列上传；公开开关会应用到本次队列中的所有文件。</p>
+                            <p class="text-sm text-gray-500">支持多文件队列上传，可拖拽、选择文件或从剪贴板粘贴图片；公开开关会应用到本次队列中的所有文件。</p>
                         </div>
-                        <button type="button" id="asset-router-pick-button" class="py-2 px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md text-sm">选择文件</button>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <button type="button" id="asset-router-pick-button" class="py-2 px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md text-sm">选择文件</button>
+                            <button type="button" id="asset-router-clipboard-button" class="py-2 px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md text-sm">从粘贴板上传</button>
+                        </div>
+                        <p id="asset-router-clipboard-status" class="text-xs text-gray-500 min-h-[1rem]" aria-live="polite"></p>
                     </div>
                     @error('file')<p class="text-red-500 text-sm mt-1 px-4 pb-4">{{ $message }}</p>@enderror
                 </div>
@@ -98,6 +102,8 @@
                     const linksEl = document.getElementById('asset-router-links');
                     const linksList = linksEl.querySelector('.space-y-2');
                     const template = document.getElementById('asset-router-queue-item-template').innerHTML;
+                    const clipboardButton = document.getElementById('asset-router-clipboard-button');
+                    const clipboardStatus = document.getElementById('asset-router-clipboard-status');
                     const queue = new Map();
 
                     const formatSize = (bytes) => {
@@ -111,6 +117,39 @@
                         return `${size.toFixed(unit === 0 ? 0 : 2)} ${units[unit]}`;
                     };
                     const escapeHtml = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                    const setClipboardStatus = (message, isError = false) => {
+                        clipboardStatus.textContent = message;
+                        clipboardStatus.classList.toggle('text-red-500', isError);
+                        clipboardStatus.classList.toggle('text-gray-500', !isError);
+                    };
+                    const extensionForImageType = (type) => {
+                        const subtype = (String(type || 'image/png').split('/')[1] || 'png').split('+')[0].toLowerCase();
+                        return subtype === 'jpeg' ? 'jpg' : subtype;
+                    };
+                    const clipboardImageFile = (blob, index = 0) => {
+                        if (blob instanceof File && blob.name) return blob;
+                        const mime = blob.type || 'image/png';
+                        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+                        const suffix = index > 0 ? `-${index + 1}` : '';
+                        return new File([blob], `clipboard-${stamp}${suffix}.${extensionForImageType(mime)}`, {type: mime});
+                    };
+                    const imageFilesFromClipboardData = (clipboardData) => {
+                        if (!clipboardData) return [];
+                        const files = [];
+                        if (clipboardData.files?.length) {
+                            Array.from(clipboardData.files).forEach((file) => {
+                                if (file.type.startsWith('image/')) files.push(clipboardImageFile(file, files.length));
+                            });
+                        }
+                        if (!files.length && clipboardData.items) {
+                            Array.from(clipboardData.items).forEach((item) => {
+                                if (item.kind !== 'file' || !item.type.startsWith('image/')) return;
+                                const file = item.getAsFile();
+                                if (file) files.push(clipboardImageFile(file, files.length));
+                            });
+                        }
+                        return files;
+                    };
                     const addFiles = (files) => {
                         Array.from(files).forEach((file) => {
                             const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -129,6 +168,37 @@
                             queue.set(id, {file, item, objectUrl, status: 'waiting'});
                         });
                         queueEl.classList.toggle('hidden', queue.size === 0);
+                    };
+                    const enqueueClipboardFiles = (files) => {
+                        if (!files.length) {
+                            setClipboardStatus('剪贴板中没有图片。', true);
+                            return;
+                        }
+                        addFiles(files);
+                        setClipboardStatus(`已从剪贴板添加 ${files.length} 张图片，点击“上传全部”开始上传。`);
+                    };
+                    const readClipboardImages = async () => {
+                        if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+                            setClipboardStatus('当前浏览器不支持读取剪贴板，请直接按 Cmd/Ctrl+V 粘贴图片。', true);
+                            return;
+                        }
+                        try {
+                            const clipboardItems = await navigator.clipboard.read();
+                            const files = [];
+                            for (const item of clipboardItems) {
+                                const imageType = item.types.find((type) => type.startsWith('image/'));
+                                if (!imageType) continue;
+                                const blob = await item.getType(imageType);
+                                files.push(clipboardImageFile(blob, files.length));
+                            }
+                            enqueueClipboardFiles(files);
+                        } catch (error) {
+                            if (error?.name === 'NotAllowedError') {
+                                setClipboardStatus('浏览器未授权读取剪贴板，请允许访问或直接按 Cmd/Ctrl+V 粘贴图片。', true);
+                            } else {
+                                setClipboardStatus('读取剪贴板失败，请直接按 Cmd/Ctrl+V 粘贴图片。', true);
+                            }
+                        }
                     };
                     const setStatus = (entry, status, message) => {
                         entry.status = status;
@@ -182,10 +252,20 @@
                     };
 
                     document.getElementById('asset-router-pick-button').addEventListener('click', () => picker.click());
+                    clipboardButton.addEventListener('click', (event) => {
+                        event.stopPropagation();
+                        readClipboardImages();
+                    });
                     dropzone.addEventListener('click', (event) => {
-                        if (event.target.id !== 'asset-router-pick-button') picker.click();
+                        if (!event.target.closest('button')) picker.click();
                     });
                     picker.addEventListener('change', () => addFiles(picker.files));
+                    document.addEventListener('paste', (event) => {
+                        const files = imageFilesFromClipboardData(event.clipboardData);
+                        if (!files.length) return;
+                        event.preventDefault();
+                        enqueueClipboardFiles(files);
+                    });
                     ['dragenter', 'dragover'].forEach((name) => {
                         dropzone.addEventListener(name, (event) => {
                             event.preventDefault();

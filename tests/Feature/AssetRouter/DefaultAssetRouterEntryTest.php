@@ -53,4 +53,19 @@ class DefaultAssetRouterEntryTest extends TestCase
         $this->assertSame(url('/images'), route('images'));
         $this->actingAs($user)->get(route('images'))->assertOk();
     }
+
+    public function test_upload_page_includes_clipboard_image_upload_controls()
+    {
+        $user = User::factory()->create();
+        View::share('_group', $user->group);
+        View::share('_is_notice', '');
+
+        $this->actingAs($user)
+            ->get(route('asset-router.upload'))
+            ->assertOk()
+            ->assertSee('id="asset-router-clipboard-button"', false)
+            ->assertSee('从粘贴板上传')
+            ->assertSee("document.addEventListener('paste'", false)
+            ->assertSee('navigator.clipboard.read', false);
+    }
 }
